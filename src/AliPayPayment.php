@@ -5,7 +5,6 @@ namespace Sunnysideup\PaymentAliPay;
 use SilverStripe\CMS\Controllers\ContentController;
 use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Control\Email\Email;
-use SilverStripe\Core\Config\Config;
 use SilverStripe\Core\Manifest\ModuleResourceLoader;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\Form;
@@ -20,7 +19,6 @@ use Sunnysideup\Ecommerce\Model\Order;
 use Sunnysideup\Ecommerce\Money\Payment\PaymentResults\EcommercePaymentFailure;
 use Sunnysideup\Ecommerce\Money\Payment\PaymentResults\EcommercePaymentProcessing;
 use Sunnysideup\PaymentAliPay\Control\AliPayPaymentHandler;
-use Sunnysideup\PaymentDirectcredit\DirectCreditPayment;
 
 class AliPayPayment extends EcommercePayment
 {
@@ -102,17 +100,23 @@ class AliPayPayment extends EcommercePayment
 
 
     /**
-     * Process the DirectCredit payment method.
+     * Process the AliPay payment method.
+     * There is no gateway verification here, so a payment can never be marked as successful
+     * automatically: it stays pending until it has been checked manually.
      *
      * @param mixed $data
      */
     public function processPayment($data, Form $form)
     {
-        $this->Status = Config::inst()->get(DirectCreditPayment::class, 'default_status');
+        $status = $this->config()->get('default_status');
+        if (! in_array($status, [EcommercePayment::PENDING_STATUS, EcommercePayment::INCOMPLETE_STATUS], true)) {
+            $status = EcommercePayment::PENDING_STATUS;
+        }
+        $this->Status = $status;
 
-        $this->Message = Config::inst()->get(DirectCreditPayment::class, 'after_payment_message_zh');
+        $this->Message = $this->config()->get('after_payment_message_zh');
         $this->Message .= '<br />';
-        $this->Message .=  Config::inst()->get(DirectCreditPayment::class, 'after_payment_message_en');
+        $this->Message .= $this->config()->get('after_payment_message_en');
 
         $order = $this->getOrderCached();
         //if currency has been pre-set use this
@@ -131,12 +135,6 @@ class AliPayPayment extends EcommercePayment
                 $currency = $currencyObject->Code;
             }
         }
-        if (! $amount && ! empty($data['Amount'])) {
-            $amount = (float) $data['Amount'];
-        }
-        if (! $currency && ! empty($data['Currency'])) {
-            $currency = (string) $data['Currency'];
-        }
         //final backup for currency
         if (! $currency) {
             $currency = EcommercePayment::site_currency();
@@ -145,7 +143,7 @@ class AliPayPayment extends EcommercePayment
         $this->Amount->Amount = $amount;
         $this->write();
 
-        return $this->showRedirect($amount, $currency, $order);
+        return $this->showRedirect((float) $amount, (string) $currency, $order);
     }
 
     public function showRedirect(float $amount, string $currency, Order $order)

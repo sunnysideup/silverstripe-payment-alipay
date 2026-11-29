@@ -4,21 +4,15 @@ namespace Sunnysideup\PaymentAliPay;
 
 use SilverStripe\CMS\Controllers\ContentController;
 use SilverStripe\CMS\Model\SiteTree;
-use SilverStripe\Control\Email\Email;
 use SilverStripe\Core\Manifest\ModuleResourceLoader;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\LiteralField;
-use SilverStripe\Forms\ReadonlyField;
 use SilverStripe\ORM\FieldType\DBField;
-use SilverStripe\ORM\FieldType\DBMoney;
 use SilverStripe\View\Requirements;
-use Sunnysideup\Ecommerce\Forms\OrderForm;
 use Sunnysideup\Ecommerce\Model\Money\EcommercePayment;
 use Sunnysideup\Ecommerce\Model\Order;
-use Sunnysideup\Ecommerce\Money\Payment\PaymentResults\EcommercePaymentFailure;
 use Sunnysideup\Ecommerce\Money\Payment\PaymentResults\EcommercePaymentProcessing;
-use Sunnysideup\PaymentAliPay\Control\AliPayPaymentHandler;
 
 class AliPayPayment extends EcommercePayment
 {
@@ -56,10 +50,12 @@ class AliPayPayment extends EcommercePayment
     private static $default_status = EcommercePayment::PENDING_STATUS;
 
     private static $after_payment_message_zh = '我们将通过支付宝/微信检查您的付款状态，并在出现任何问题时通知您。';
+
     private static $after_payment_message_en = 'We will check your payment status with Alipay / WeChat and let you know if there are any issues.';
 
 
     private static $email_debug = false;
+
     public function getPaymentFormFields($amount = 0, ?Order $order = null): FieldList
     {
         $logo = $this->getLogoResource();
